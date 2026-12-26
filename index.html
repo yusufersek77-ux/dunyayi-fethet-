@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kendi Ülkeni Kur</title>
+<meta name="claude:search" content="Türkçe dünya haritası strateji oyunu. Kendi ülkeni kur, savaş aç, dost ülkelerden yardım iste ve dünyayı fethet.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sea:#0a2230;--panel:#123446;--ink:#eef3ea;--brass:#e0b04a;--war:#c8372d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sea);color:var(--ink);font:500 15px 'Barlow Condensed',system-ui,sans-serif}
+#app{display:flex;flex-direction:column;height:100%}
+#top,#war{display:flex;gap:6px;align-items:center;padding:4px 8px;background:#13384b;white-space:nowrap;overflow-x:auto;border-bottom:1px solid #e0b04a44;z-index:12}
+#war{background:#9f231b;display:none}
+#main{flex:1;display:flex;min-height:0}
+#wrap{flex:1;min-width:0;overflow:hidden;touch-action:none}
+#map{width:100%;height:100%;will-change:transform}
+#side{width:min(36%,310px);overflow:auto;background:#102f3f;padding:8px;border-left:2px solid var(--brass);z-index:12}
+button{font:inherit;background:var(--sea);color:var(--ink);border:1px solid var(--brass);border-radius:5px;padding:5px 9px;margin:2px;cursor:pointer}
+button.on{background:var(--brass);color:var(--sea);font-weight:700}
+button.shop{border-color:#ffd36a;color:#ffe69b;background:#1a4b61}
+button.nuke{border-color:#ff6b4a;color:#ffd0c2;background:#591916}
+button.doom{border-color:#ffdf6b;color:#fff2b2;background:#6b1d4a;font-weight:700}
+button.army-btn{border-color:#75d69a;color:#c9f7da;background:#1b4d38}
+h2{margin:2px 0 6px;color:var(--brass)}
+p{margin:4px 0}
+.ov{position:fixed;inset:0;background:#06141ce6;display:none;place-content:center;text-align:center;padding:12px;z-index:20;overflow:auto}
+#shopOv{z-index:26}
+#toasts{position:fixed;left:50%;translate:-50% 0;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(92vw,440px);display:flex;flex-direction:column;gap:8px;z-index:25;pointer-events:none}
+.alarm-card{pointer-events:auto;position:relative;display:flex;align-items:center;gap:10px;padding:11px 44px 11px 12px;border-radius:12px;background:linear-gradient(135deg,#7a1712,#c8372d);border:1px solid #ffb4a8;box-shadow:0 10px 28px #000b,0 0 22px #ff3b3099;color:#fff;font-weight:700;font-size:clamp(16px,2.6vw,20px);animation:alarmIn .35s cubic-bezier(.2,.9,.3,1.2)}
+.alarm-card.mine{background:linear-gradient(135deg,#7a4e0a,#e0b04a);border-color:#fff1c2;box-shadow:0 10px 28px #000b,0 0 22px #e0b04a99;color:#1b1204}
+.alarm-card.win{background:linear-gradient(135deg,#14532d,#22a05a);border-color:#fde047;box-shadow:0 10px 28px #000b,0 0 22px #fde04799}
+.alarm-ic{font-size:26px;animation:alarmPulse .9s ease-in-out infinite}
+.alarm-txt{flex:1;line-height:1.2}
+.alarm-cnt{font-size:15px;background:#00000055;border-radius:999px;padding:1px 8px}
+.alarm-cnt:empty{display:none}
+.alarm-card.pop{animation:alarmPop .4s ease-out}
+@keyframes alarmIn{from{transform:translateY(-140%);opacity:0}to{transform:none;opacity:1}}
+@keyframes alarmPulse{50%{transform:scale(1.2)}}
+@keyframes alarmPop{40%{transform:scale(1.06)}}
+.x-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:#06141c99;color:#fff;border:1px solid #fff;border-radius:5px;padding:2px 8px;margin:0;font-size:15px;line-height:1.2;cursor:pointer}
+.box{width:min(92vw,520px);max-height:86dvh;overflow:auto;padding:14px 16px;border-radius:10px;background:#0e2b3a;border:1px solid #e0b04a88}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
+.shop-item{display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:9px;border-radius:8px;background:#143a4d;border:1px solid #e0b04a66;text-align:left}
+.shop-item b{color:#ffe69b}
+@keyframes blink{0%,100%{fill:#ff1a1a}50%{fill:#4a0a08}}
+path.w{animation:blink .9s ease-in-out infinite}
+.flag-pin{position:fixed;display:none;translate:-50% -50%;font-size:12px;line-height:1;pointer-events:none;z-index:5;user-select:none}
+.toast-msg{pointer-events:auto;position:relative;padding:9px 38px 9px 12px;text-align:center;background:#06141cf8;border:1px solid var(--brass);border-radius:7px;display:flex;align-items:center;justify-content:center}
+.toast-msg .x-btn{right:6px;padding:1px 7px;font-size:13px}
+.tag{display:inline-block;padding:2px 6px;border-radius:4px;background:#164257;border:1px solid #e0b04a55;font-size:13px;margin:2px 2px 4px 0}
+@media(orientation:portrait){body{position:fixed;top:0;left:0;width:100dvh;height:100dvw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"></div>
+  <div id="war"></div>
+  <div id="main">
+    <div id="wrap"><div id="map"></div></div>
+    <div id="side"></div>
+  </div>
+</div>
+<div id="menu" class="ov" style="display:grid"></div>
+<div id="shopOv" class="ov"></div>
+<div id="ask" class="ov"></div>
+<div id="victory" class="ov"></div>
+<div id="toasts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/js/jsvectormap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js"></script>
+<script>
+const $=id=>document.getElementById(id),R=n=>Math.floor(Math.random()*n);
+const resTypes=['Petrol','Teknoloji','Tarım','Maden'];
+let S=null,sel=null,tab='ülke',speed=1,sound=true,ac,alarmSnd=null;
+let paths={},codes=[],lastPaint={},preShop={mis:0,nuke:0,def:0,happy:0,worldBomb:0};
+let dn;try{dn=new Intl.DisplayNames(['tr'],{type:'region'})}catch(e){}
+const fl=c=>/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):'🏳️';
+const nm=c=>{if(S?.custom&&c===S.me)return fl(c)+' '+S.custom.name;let n=c;try{n=dn.of(c)}catch(e){}return fl(c)+' '+n};
+
+try{
+  new jsVectorMap({
+    selector:'#map',
+    map:'world',
+    draggable:false,
+    zoomOnScroll:false,
+    zoomButtons:false,
+    zoomMax:12,
+    backgroundColor:'transparent',
+    regionStyle:{initial:{fill:'#7f9a7a',stroke:'#0c2a3a',strokeWidth:.4}}
+  });
+}catch(e){
+  $('map').textContent='Harita yüklenemedi.';
+}
+
+let z=1,tx=0,ty=0,moved=0,flagRaf=0;
+const pts=new Map(),W=$('wrap');
+const port=()=>matchMedia('(orientation:portrait)').matches;
+const loc=(x,y)=>port()?[y,innerWidth-x]:[x,y];
+
+function placeFlags(){
+  flagRaf=0;
+  if(!codes.length||!paths[codes[0]]?.p)return;
+  const box=W.getBoundingClientRect(),m=paths[codes[0]].p.getScreenCTM();
+  if(!m)return;
+  const scale=Math.hypot(m.a,m.b);
+  for(const c of codes){
+    const{f,m:q}=paths[c];if(!f||!q)continue;
+    const x=m.a*q.x+m.c*q.y+m.e,y=m.b*q.x+m.d*q.y+m.f;
+    const on=x>box.left+8&&x<box.right-8&&y>box.top+8&&y<box.bottom-8&&Math.sqrt(q.s)*scale>9;
+    f.style.display=on?'block':'none';
+    if(on){const[lx,ly]=loc(x,y);f.style.left=lx+'px';f.style.top=ly+'px'}
+  }
+}
+const move=()=>{$('map').style.transform=`translate(${tx}px,${ty}px) scale(${z})`;if(!flagRaf)flagRaf=requestAnimationFrame(placeFlags)};
+
+function init(){
+  document.querySelectorAll('#map path[data-code]').forEach(p=>{
+    const c=p.getAttribute('data-code');
+    paths[c]={p};
+    codes.push(c);
+  });
+  const layer=document.createElement('div');
+  layer.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5';
+  document.body.appendChild(layer);
+  for(const c of codes){
+    const p=paths[c].p,L=p.getTotalLength();
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(let i=0;i<=36;i++){
+      const q=p.getPointAtLength(L*i/36);
+      if(q.x<x0)x0=q.x;if(q.x>x1)x1=q.x;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y;
+    }
+    paths[c].m={x:(x0+x1)/2,y:(y0+y1)/2,s:Math.max(1,(x1-x0)*(y1-y0))};
+    const t=document.createElement('span');
+    t.className='flag-pin';
+    t.textContent=fl(c);
+    layer.appendChild(t);
+    paths[c].f=t;
+  }
+  move();
+}
+document.readyState=='loading'?addEventListener('DOMContentLoaded',init):init();
+
+['touchstart','touchmove'].forEach(n=>W.addEventListener(n,e=>{e.stopPropagation();e.preventDefault()},{capture:true,passive:false}));
+W.addEventListener('pointerdown',e=>{if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY])});
+addEventListener('pointermove',e=>{
+  const o=pts.get(e.pointerId);if(!o)return;
+  let dx=e.clientX-o[0],dy=e.clientY-o[1];
+  const q=[...pts].find(p=>p[0]!=e.pointerId)?.[1];
+  if(q){
+    const k=Math.hypot(e.clientX-q[0],e.clientY-q[1])/(Math.hypot(o[0]-q[0],o[1]-q[1])||1),n=Math.max(1,Math.min(12,z*k));
+    tx*=n/z;ty*=n/z;z=n;dx/=2;dy/=2;moved=99;
+  }
+  moved+=Math.abs(dx)+Math.abs(dy);
+  if(port())[dx,dy]=[dy,-dx];
+  tx+=dx;ty+=dy;
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  move();
+});
+addEventListener('pointercancel',e=>pts.delete(e.pointerId));
+addEventListener('pointerup',e=>{if(!pts.delete(e.pointerId))return;const c=e.target.getAttribute?.('data-code');if(c&&moved<10)tap(c)});
+W.addEventListener('wheel',e=>{z=Math.max(1,Math.min(12,z*(e.deltaY<0?1.2:.8)));move()});
+addEventListener('resize',()=>{z=1;tx=ty=0;move()});
+
+function beep(mine){
+  if(!sound)return;
+  try{
+    ac=ac||new AudioContext();ac.resume();
+    const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+    o.type='sawtooth';
+    o.frequency.setValueAtTime(mine?520:720,t);
+    o.frequency.setValueAtTime(mine?390:580,t+.25);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.1,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+1.9);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+2);
+  }catch(e){}
+}
+function playVictoryMusic(){
+  if(!sound)return;
+  try{
+    ac=ac||new AudioContext();ac.resume();
+    const notes=[523.25,659.25,783.99,1046.5,783.99,1046.5,1174.66,1046.5];
+    notes.forEach((f,i)=>{
+      const t=ac.currentTime+i*.28,o=ac.createOscillator(),g=ac.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(f,t);
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.16,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.45);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.48);
+    });
+  }catch(e){}
+}
+
+/* Bildirimler kısa süre görünür ve ses çalmaz. */
+function alarm(txt,mine=false,win=false){
+  if(win)playVictoryMusic();
+  say(txt);
+}
+
+let musicOn=true,musicTimer=null;
+function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+function musicStart(){
+  if(!musicOn)return;musicStop();
+  try{
+    ac=ac||new AudioContext();ac.resume();
+    const notes=[523.25,659.25,783.99,1046.5,783.99,1046.5,1174.66,1046.5];
+    let i=0;
+    const play=()=>{
+      if(!musicOn)return;
+      const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+      o.type='triangle';o.frequency.value=notes[i++%notes.length];
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.03,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+.58);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.6);
+    };
+    play();musicTimer=setInterval(play,330);
+  }catch(e){}
+}
+function toggleMusic(){musicOn=!musicOn;if(musicOn)musicStart();else musicStop();if(S)render();else menu()}
+
+function flyAnim(a,b,emoji='🚀'){
+  const pa=paths[a]?.p,pb=paths[b]?.p;if(!pa||!pb)return;
+  const ra=pa.getBoundingClientRect(),rb=pb.getBoundingClientRect();
+  const[x,y]=loc(ra.left+ra.width/2,ra.top+ra.height/2),[u,v]=loc(rb.left+rb.width/2,rb.top+rb.height/2);
+  const el=document.createElement('div');el.textContent=emoji;
+  el.style.cssText='position:fixed;left:0;top:0;font-size:24px;z-index:15;pointer-events:none';
+  document.body.appendChild(el);
+  const ang=Math.atan2(v-y,u-x)+Math.PI/4;
+  el.animate([{transform:`translate(${x-12}px,${y-12}px) rotate(${ang}rad)`},{transform:`translate(${u-12}px,${v-12}px) rotate(${ang}rad)`}],{duration:850,fill:'forwards'}).onfinish=()=>{
+    el.textContent='💥';el.style.transform=`translate(${u-12}px,${v-12}px)`;setTimeout(()=>el.remove(),420);
+  };
+}
+
+/* Her ülkenin dayanıklılığı 35 füze. */
+const defShield=()=>({name:'Standart',hp:35});
+function fix(){
+  if(!S)return;
+  S.nuke=S.nuke||0;S.worldBomb=S.worldBomb||0;S.tech=S.tech||1;S.alliesUsed=S.alliesUsed||[];
+  S.quests=S.quests||{q3:0,qGdp:0,qDay:0};
+  for(const c of codes){
+    if(!S.C[c])S.C[c]={pow:50,gdp:200,rel:50,sty:'Dengeli',owner:c,res:resTypes[c.charCodeAt(0)%4],hits:0};
+    if(!S.C[c].res)S.C[c].res=resTypes[c.charCodeAt(0)%4];
+    S.C[c].shield=defShield();
+    if(S.C[c].hits==null)S.C[c].hits=0;
+  }
+}
+function checkVictory(){
+  if(!S||S.finished||!S.me)return false;
+  if(codes.every(c=>S.C[c].owner===S.me)){
+    S.finished=true;speed=0;S.wars=[];render();
+    alarm('BÜTÜN DÜNYA SENİN! ZAFER!',true,true);
+    $('victory').style.display='grid';
+    $('victory').innerHTML='<div class="box"><h2>🏆 DÜNYA FETİHİ TAMAMLANDI!</h2><p>Bütün dünyayı ele geçirdin.</p><button onclick="playVictoryMusic()">♫ MÜZİĞİ TEKRAR ÇAL</button><button onclick="S=null;$(\'victory\').style.display=\'none\';newGame()">YENİ OYUN</button></div>';
+    return true;
+  }
+  return false;
+}
+function newGame(custom=null){
+  const C={};
+  for(const c of codes)C[c]={pow:20+R(80),gdp:50+R(950),rel:40+R(30),sty:['Barışçıl','Saldırgan','Diplomatik','Savunmacı','Dengeli'][R(5)],owner:c,shield:defShield(),hits:0,res:resTypes[R(4)]};
+  S={C,me:null,fr:[],wars:[],day:0,money:500,tax:20,happy:65+preShop.happy,mis:preShop.mis,nuke:preShop.nuke,worldBomb:preShop.worldBomb,tech:1,def:preShop.def,log:[],finished:false,alliesUsed:[],quests:{q3:0,qGdp:0,qDay:0},custom,president:custom?.president||'Sen'};
+  preShop={mis:0,nuke:0,def:0,happy:0,worldBomb:0};
+  lastPaint={};$('victory').style.display='none';$('menu').style.display='none';render();
+}
+function customCountry(){
+  const name=prompt('Ülkenin adı:');if(!name||!name.trim())return;
+  const cities=(prompt('Şehirler (virgülle):','Başkent, Yenikent, Denizkent')||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const president=prompt('Cumhurbaşkanı:','Sen')||'Sen';
+  newGame({name:name.trim(),cities,president:president.trim()});
+  say('Özel ülke hazır, haritadan bölge seç.');
+}
+function tap(c){
+  if(!S)return;
+  if(!S.me)S.me=c;
+  else if(S.fr.length<5&&c!==S.me){
+    S.fr=S.fr.includes(c)?S.fr.filter(x=>x!==c):[...S.fr,c];
+    if(S.fr.length==5){S.fr.forEach(f=>{if(S.C[f])S.C[f].rel=85});log('5 dost sabitlendi.')}
+  }
+  sel=c;tab='ülke';render();
+}
+const ready=()=>S&&S.me&&S.fr.length==5;
+const atWar=(a,b)=>S.wars.find(w=>(w.a==a&&w.b==b)||(w.a==b&&w.b==a));
+function war(a,b){
+  if(a==b||atWar(a,b)||!S.C[a]||!S.C[b]||S.C[a].owner!=a||S.C[b].owner!=b)return;
+  const w={a,b,s:0,h:{},lm:S.day};
+  S.wars.push(w);S.C[a].rel-=5;log(`${nm(a)}, ${nm(b)} ile savaşa girdi.`);
+  if(a==S.me)alarm('SAVAŞ BAŞLADI!',true);
+  else if(b==S.me)alarm(`${nm(a)} SAVAŞ AÇTI!`);
+  else if(S.fr.includes(a)||S.fr.includes(b)){
+    const ally=S.fr.includes(a)?a:b,enemy=ally==a?b:a;
+    alarm(`DOSTUN ${nm(ally)} SAVAŞTA!`,false,false,false);
+    friend(enemy,ally);
+  }
+  if(a==S.me||b==S.me)setTimeout(()=>askAllies(w),600);
+}
+function friend(a,b){
+  const o=$('ask');if(o.style.display=='grid'){S.C[b].rel-=5;return}
+  o.style.display='grid';
+  o.innerHTML=`<div class="box"><h2>🚨 DOST ÜLKE SAVAŞTA</h2><p>${nm(a)}, ${nm(b)} ülkesine saldırdı.</p><button id="y">YARDIM ET (100 💰)</button><button id="n">YARDIM ETME</button></div>`;
+  $('y').onclick=()=>{o.style.display='none';const w=atWar(a,b);if(w&&S.money>=100){S.money-=100;w.h[b]=(w.h[b]||0)+S.C[S.me].pow;S.C[b].rel+=8;war(S.me,a)}render()};
+  $('n').onclick=()=>{o.style.display='none';S.C[b].rel-=25;render()};
+}
+/* Savaşa girildiğinde dost ülkelerden yardım istenir. */
+function askAllies(w,manual=false){
+  if(!S||S.finished||!S.wars.includes(w))return;
+  const enemy=w.a==S.me?w.b:w.a;
+  const avail=S.alliesUsed.length<2?S.fr.filter(f=>f!==enemy&&S.C[f]?.owner===f&&!S.alliesUsed.includes(f)):[];
+  if(!avail.length){if(manual)say('Yardım isteyebileceğin dost kalmadı.');return}
+  const o=$('ask');
+  if(o.style.display=='grid'){setTimeout(()=>askAllies(w,manual),1500);return}
+  o.style.display='grid';
+  o.innerHTML=`<div class="box"><h2>🤝 YARDIM İSTE</h2><p>${nm(enemy)} karşısında savaşa katılmaları için dost ülkelerden birini seç.</p>${avail.map(f=>`<button data-ally="${f}">${nm(f)}</button>`).join('')}<p><button id="ally-close">İSTEME</button></p></div>`;
+  avail.forEach(f=>o.querySelector(`[data-ally="${f}"]`).onclick=()=>{
+    o.style.display='none';S.alliesUsed.push(f);
+    if(Math.random()*100<S.C[f].rel){
+      war(f,enemy);const aw=atWar(f,enemy);if(aw)aw.h[f]=(aw.h[f]||0)+25;
+      say(`${nm(f)} savaşa katıldı!`);
+    }else say(`${nm(f)} yardım etmeyi reddetti.`);
+    render();
+  });
+  $('ally-close').onclick=()=>o.style.display='none';
+}
+function end(w,win,lose,surr){
+  S.wars=S.wars.filter(x=>x!==w);
+  if(surr){
+    S.C[lose].owner=win;S.C[win].gdp+=Math.round(S.C[lose].gdp/2);
+    S.wars=S.wars.filter(x=>x.a!=lose&&x.b!=lose);
+    if(lose==S.me){speed=0;$('ask').style.display='grid';$('ask').innerHTML='<div class="box"><h2>Ülken teslim oldu</h2><button onclick="S=null;menu()">Ana menü</button></div>'}
+  }
+  checkVictory();
+}
+/* Düşman füzesi: savunma varsa önlenebilir, isabet ederse dayanıklılık düşer. */
+function incomingMissile(from){
+  const me=S.C[S.me];
+  flyAnim(from,S.me,'🚀');
+  if(S.def>0&&Math.random()<Math.min(.75,S.def*.16)){log(`${nm(from)} füzesini önledin.`);return}
+  me.hits++;me.gdp=Math.max(0,me.gdp-12);S.happy=Math.max(0,S.happy-2);
+  log(`${nm(from)} bize füze attı (${me.hits}/${me.shield.hp}).`);
+  if(me.hits>=me.shield.hp){ruin(from);return}
+}
+function ruin(by){
+  S.finished=true;speed=0;S.wars=[];
+  $('ask').style.display='grid';
+  $('ask').innerHTML=`<div class="box"><h2>💥 ÜLKEN YIKILDI</h2><p>${nm(by)} ${S.C[S.me].shield.hp} füzeyle ülkeni yok etti.</p><button onclick="S=null;menu()">Ana menü</button></div>`;
+  render();
+}
+function disaster(){
+  const list=[S.me,...S.fr].filter(c=>c&&S.C[c]&&S.C[c].owner===c);if(!list.length)return;
+  const c=list[R(list.length)],kind=['deprem','yangın','kriz'][R(3)],msg=`${nm(c)} ülkesinde ${kind}!`;
+  log(msg);
+  if(c===S.me){alarm(msg,true);return;}
+  alarm(msg,false);
+  const o=$('ask');o.style.display='grid';
+  o.innerHTML=`<div class="box"><h2>🚨 AFET</h2><p>${msg}</p><p id="af-cnt">5 saniye</p><button id="af-y">YARDIM ET</button><button id="af-n">GEÇ</button></div>`;
+  let left=5;
+  const iv=setInterval(()=>{left--;if($('af-cnt'))$('af-cnt').textContent=left+' saniye';if(left<=0)clearInterval(iv)},1000);
+  const done=h=>{clearInterval(iv);clearTimeout(t);if(S?.finished)return;o.style.display='none';if(h){S.money+=100;S.C[c].rel=Math.min(100,S.C[c].rel+8)}else S.C[c].rel=Math.max(0,S.C[c].rel-15);render()};
+  const t=setTimeout(()=>done(false),5000);
+  $('af-y').onclick=()=>done(true);$('af-n').onclick=()=>done(false);
+}
+function checkQuests(){
+  const owned=codes.filter(c=>S.C[c].owner===S.me).length;
+  if(!S.quests.q3&&owned>=4){S.quests.q3=1;S.money+=250;say('Görev: 3 fetih (+250 💰)')}
+  if(!S.quests.qGdp&&S.C[S.me].gdp>=1500){S.quests.qGdp=1;S.nuke++;say('Görev: 1500 GSYİH (+1 ☢️)')}
+  if(!S.quests.qDay&&S.day>=100){S.quests.qDay=1;S.money+=300;say('Görev: 100 gün (+300 💰)')}
+}
+function tick(){
+  if(!ready()||!speed||S.finished)return;
+  S.day++;const me=S.C[S.me];
+  if(S.day%65===0&&Math.random()<.2)disaster();
+  S.money+=Math.round(me.gdp*S.tax*(1+(S.tech-1)*.15)/1000);
+  S.happy=Math.max(0,Math.min(100,S.happy+(22-S.tax)/40-(S.wars.some(w=>w.a==S.me||w.b==S.me)?.3:0)));
+  for(const w of[...S.wars]){
+    if(!S.wars.includes(w))continue;
+    const str=c=>S.C[c].pow+(w.h[c]||0)+(c==S.me?S.def*4+S.happy/5+(S.tech-1)*8:0);
+    w.s+=(str(w.a)-str(w.b))/40+(Math.random()-.5)*4;
+    if((w.a==S.me||w.b==S.me)&&S.day-(w.lm??-99)>=7&&Math.random()<.2){
+      w.lm=S.day;
+      incomingMissile(w.a==S.me?w.b:w.a);
+      if(S.finished)return;
+    }
+    if(w.s>=100)end(w,w.a,w.b,true);
+    else if(w.s<=-100)end(w,w.b,w.a,true);
+    else if(w.a!=S.me&&w.b!=S.me&&Math.random()<.008)end(w);
+  }
+  if(S.day%14==0){
+    const live=codes.filter(c=>c!=S.me&&S.C[c].owner==c),a=live[R(live.length)];
+    if(a){
+      S.C[a].gdp+=R(25);S.C[a].pow+=R(3);
+      if(S.C[a].sty=='Saldırgan'&&S.wars.length<4){
+        const r=Math.random(),allies=S.fr.filter(f=>S.C[f]?.owner==f);
+        war(a,r<.16?S.me:(r<.32&&allies.length)?allies[R(allies.length)]:live[R(live.length)]);
+      }
+    }
+  }
+  if(S.day%30===0){
+    const w=Math.round(S.happy*.65+S.C[S.me].gdp/80+Math.random()*30-15)>=55?(S.custom?.president||'Sen'):['Mert Yılmaz','Elif Demir','Deniz Kaya'][R(3)];
+    S.president=w;log('SEÇİM: '+w);
+  }
+  checkQuests();
+  if(S.day%40===0)save(0);
+  if(checkVictory())return;
+  render();
+}
+function save(n){try{localStorage.setItem('kuk'+n,JSON.stringify(S));return true}catch(e){return false}}
+function load(n){
+  try{
+    const d=JSON.parse(localStorage.getItem('kuk'+n));
+    if(d){S=d;sel=S.me;fix();lastPaint={};$('menu').style.display='none';render();return}
+  }catch(e){}
+  if($('msg'))$('msg').textContent='Kayıt yok.';
+}
+function menu(){
+  $('ask').style.display='none';$('menu').style.display='grid';
+  $('menu').innerHTML=`<div class="box"><h2>🌍 KENDİ ÜLKENİ KUR</h2><p>Ülke sayısı: ${codes.length}</p><div><button onclick="newGame()">🌐 YENİ OYUN</button><button onclick="customCountry()">🛠️ ÖZEL ÜLKE KUR</button><button onclick="load(0)">▶ DEVAM ET</button><button class="shop" onclick="openShop()">🛒 MAĞAZA</button></div><p>${[1,2,3].map(i=>`<button onclick="load(${i})">Yuva ${i}</button>`).join('')}</p><button onclick="toggleMusic()">♫ MÜZİK: ${musicOn?'AÇIK':'KAPALI'}</button><p id="msg"></p></div>`;
+}
+const A={
+  war:()=>war(S.me,sel),
+  peace:()=>{const w=atWar(S.me,sel);if(w&&(w.a==S.me?w.s:-w.s)>-20)end(w)},
+  rocket:()=>{const w=atWar(S.me,sel);if(!w)return;if(S.mis<=0){say('Füze yok!');return}S.mis--;flyAnim(S.me,sel,'🚀');const c=S.C[sel];c.hits++;say(`🚀 İsabet! (${c.hits}/${c.shield.hp})`);if(c.hits>=c.shield.hp){c.owner=S.me;c.hits=0;w.s=100;end(w,S.me,sel,true)}},
+  sendArmy:()=>{const w=atWar(S.me,sel);if(!w)return;flyAnim(S.me,sel,'🪖');const c=S.C[sel];w.s+=w.a==S.me?15:-15;c.hits+=2;say('Ordu ilerledi!');if(c.hits>=c.shield.hp){c.owner=S.me;c.hits=0;w.s=100;end(w,S.me,sel,true)}},
+  ultimatum:()=>{const c=S.C[sel];if(!c||c.owner===S.me)return;if(c.pow<S.C[S.me].pow*1.2){S.money+=120;c.rel=Math.max(0,c.rel-15);say('Ültimatom kabul edildi (+120 💰)')}else{war(S.me,sel);say('Reddedildi, savaş!')}},
+  cyber:()=>{const c=S.C[sel],w=atWar(S.me,sel);if(!c||c.owner===S.me)return;c.hits+=2;if(w)w.s+=w.a==S.me?12:-12;say('Siber operasyon başarılı!');if(w&&c.hits>=c.shield.hp){c.owner=S.me;c.hits=0;w.s=100;end(w,S.me,sel,true)}},
+  nukeFire:()=>{if(!S||!S.me||!sel||sel===S.me)return;fix();if(S.nuke<=0){say('Nükleer yok!');return}const c=S.C[sel];if(!c||c.owner===S.me)return;S.nuke--;flyAnim(S.me,sel,'☢️');const w=atWar(S.me,sel);if(w)S.wars=S.wars.filter(x=>x!==w);c.owner=S.me;c.hits=0;S.wars=S.wars.filter(x=>x.a!==sel&&x.b!==sel);alarm(`☢️ ${nm(sel)} ALINDI!`,true);checkVictory()},
+  worldBombFire:()=>{if(!S||!S.me)return;fix();if(S.worldBomb<=0){say('Dünya Fetih Bombası yok!');return}S.worldBomb--;codes.slice(0,12).forEach(c=>{if(c!==S.me)flyAnim(S.me,c,'🌍')});for(const c of codes)S.C[c].owner=S.me;S.wars=[];checkVictory()},
+  techUp:()=>{S.tech++;S.C[S.me].pow+=10;S.C[S.me].gdp+=80;say(`Teknoloji Sv.${S.tech}`)},
+  ask:()=>{const f=sel;S.asked=S.asked||{};if(S.day-(S.asked[f]??-99)<15)return say('15 günde bir.');S.asked[f]=S.day;if(Math.random()*100<S.C[f].rel){S.money+=100;say('+100 💰')}else say('Reddedildi.')},
+  trade:()=>{const c=S.C[sel];if(S.money>=50&&!atWar(S.me,sel)){S.money-=50;c.rel=Math.min(100,c.rel+5);S.C[S.me].gdp+=8}},
+  help:()=>{const w=S.wars.find(x=>x.a===S.me||x.b===S.me);if(!w)return say('Savaşta istenir.');askAllies(w,true)},
+  up:()=>S.tax=Math.min(50,S.tax+2),
+  dn:()=>S.tax=Math.max(0,S.tax-2),
+  ind:()=>{S.C[S.me].gdp+=60;say('+60 GSYİH')},
+  edu:()=>{S.happy=Math.min(100,S.happy+8);S.C[S.me].gdp+=15;say('+8 Mutluluk')},
+  health:()=>{S.happy=Math.min(100,S.happy+10);say('+10 Mutluluk')},
+  army:()=>{S.C[S.me].pow+=8;say('+8 Güç')},
+  mis:()=>{S.mis++;say('+1 Füze')},
+  nukeBuy:()=>{S.nuke++;say('+1 Nükleer')},
+  worldBombBuy:()=>{S.worldBomb++;say('🌍💣 Alındı!')},
+  def:()=>{S.def++;say('+1 Savunma')}
+};
+window.openShop=function(){
+  const o=$('shopOv');o.style.display='grid';
+  const items=[['ind','🏭 Sanayi','+60 GSYİH'],['edu','🏫 Eğitim','+8 Mutluluk'],['health','🏥 Sağlık','+10 Mutluluk'],['army','🪖 Ordu','+8 Güç'],['def','🛡️ Savunma','+1 Savunma'],['mis','🚀 Füze','+1 Füze'],['nukeBuy','☢️ Nükleer','Tek ülke'],['worldBombBuy','🌍💣 Fetih Bombası','Tüm dünyayı alır']];
+  o.innerHTML=`<div class="box"><h2>🛒 MAĞAZA</h2><div class="shop-grid">${items.map(([k,t,d])=>`<div class="shop-item"><b>${t}</b><small>${d}</small><button data-buy="${k}">AL</button></div>`).join('')}</div><button id="shopClose">KAPAT</button></div>`;
+  o.querySelectorAll('[data-buy]').forEach(el=>el.onclick=()=>{
+    const k=el.dataset.buy;
+    if(!S){
+      if(k==='mis')preShop.mis++;
+      else if(k==='nukeBuy')preShop.nuke++;
+      else if(k==='worldBombBuy')preShop.worldBomb++;
+      else if(k==='def')preShop.def++;
+      else if(k==='edu')preShop.happy+=8;
+      else if(k==='health')preShop.happy+=10;
+      say('Eklendi');return;
+    }
+    fix();A[k]();render();openShop();
+  });
+  $('shopClose').onclick=()=>o.style.display='none';
+};
+const btn=(k,t,cls='')=>`<button data-a="${k}" class="${cls}">${t}</button>`;
+function render(){
+  if(!S)return;fix();
+  const warSet=new Set();for(const w of S.wars){warSet.add(w.a);warSet.add(w.b)}
+  for(const c of codes){
+    const o=S.C[c].owner,wFlag=warSet.has(o)?1:0,st=c==sel?1:0;
+    const fill=o==S.me?'#e0b04a':S.fr.includes(o)?'#4fb3a5':o!=c?`hsl(${[...o].reduce((h,x)=>h*31+x.charCodeAt(0),0)%360} 40% 50%)`:'#7f9a7a';
+    const key=o+'|'+fill+'|'+st+'|'+wFlag;
+    if(lastPaint[c]!==key){
+      lastPaint[c]=key;
+      const p=paths[c].p;p.style.fill=fill;p.style.stroke=st?'#fff':'#0c2a3a';p.classList.toggle('w',!!wFlag);
+      if(paths[c].f)paths[c].f.textContent=fl(o);
+    }
+  }
+  const d=new Date(Date.UTC(2026,11,24+S.day));
+  $('top').innerHTML=`<b>${d.toLocaleDateString('tr-TR',{timeZone:'UTC'})}</b><span>💰 ${S.money} 🙂 ${Math.round(S.happy)}</span>`+[0,1,2,4].map(v=>`<button data-s="${v}" class="${speed==v?'on':''}">${v?v+'X':'Dur'}</button>`).join('')+['ülke','yönetim','sıralama','kayıt'].map(t=>`<button data-t="${t}" class="${tab==t?'on':''}">${t}</button>`).join('')+`<button class="shop" data-shop>🛒</button><button data-music>♫</button>`;
+  $('war').style.display=S.wars.length?'flex':'none';
+  $('war').innerHTML=S.wars.map(w=>`<b>⚔️ ${nm(w.a)} VS ${nm(w.b)} (${Math.round(w.s)})</b>`).join(' ');
+  let h='';
+  if(!S.me)h='<h2>Ülkeni seç</h2><p>Haritada bir ülkeye dokun.</p>';
+  else if(S.fr.length<5)h=`<h2>5 dost (${S.fr.length}/5)</h2><p>Sen: ${nm(S.me)}</p><p>${S.fr.map(nm).join(', ')}</p>`;
+  else if(tab=='yönetim'){
+    const owned=codes.filter(c=>S.C[c].owner===S.me).length;
+    h=`<h2>${nm(S.me)}</h2><p>Vergi %${S.tax} ${btn('dn','−')}${btn('up','+')}</p>${btn('ind','Sanayi')}${btn('edu','Eğitim')}${btn('health','Sağlık')}${btn('army','Ordu')}${btn('mis','Füze')}${btn('nukeBuy','☢️ Nükleer','nuke')}${btn('worldBombBuy','🌍💣 Fetih Bombası','doom')}${btn('def','Savunma')}${btn('techUp','🔬 Tek Sv.'+S.tech)}<p>🚀 ${S.mis} · ☢️ ${S.nuke} · 🌍💣 ${S.worldBomb} · 🛡️ ${S.def}</p>${btn('worldBombFire','🌍💣 DÜNYAYI FETHET','doom')}${btn('help','🤝 Yardım İste')}<p><button data-m>Ses: ${sound?'açık':'kapalı'}</button></p><hr><p>Fetih: ${owned}/${codes.length} · Başkan: ${S.president||'Sen'}</p>`+(S.custom?.cities?.length?`<p>Şehirler: ${S.custom.cities.join(', ')}</p>`:'')+`<span class="tag">${S.quests.q3?'✅':'⬜'} 3 Fetih</span><span class="tag">${S.quests.qGdp?'✅':'⬜'} 1500 GSYİH</span><span class="tag">${S.quests.qDay?'✅':'⬜'} 100 Gün</span>`;
+  }
+  else if(tab=='sıralama')h='<h2>Zenginler</h2>'+codes.filter(c=>S.C[c].owner==c).sort((a,b)=>S.C[b].gdp-S.C[a].gdp).slice(0,8).map((c,i)=>`<p>${i+1}. ${nm(c)}: ${S.C[c].gdp}</p>`).join('');
+  else if(tab=='kayıt')h='<h2>Kayıt</h2>'+[1,2,3].map(i=>`<button data-k="${i}">Yuva ${i}</button>`).join('')+'<p><button data-menu>Menü</button></p>';
+  else{
+    const k=sel||S.me,c=S.C[k];
+    h=`<h2>${nm(k)}</h2>${c.owner!=k?`<p>${nm(c.owner)} yönetiminde</p>`:''}<p>GSYİH ${c.gdp} · Güç ${c.pow} · 🛡️ ${c.shield.hp-c.hits}/${c.shield.hp} füze</p><p>Kaynak: ${c.res}</p>`+(k!=S.me&&c.owner==k?`<p>İlişki ${Math.max(0,c.rel)} · ${c.sty}</p>${btn('trade','Ticaret 50')}${btn('ultimatum','Ültimatom')}${btn('cyber','Siber')}${atWar(S.me,k)?btn('rocket',`🚀 (${S.mis})`)+btn('sendArmy','🪖 Ordu','army-btn')+btn('peace','Barış'):btn('war','Savaş')}${btn('nukeFire',`☢️ (${S.nuke})`,'nuke')}`:'');
+  }
+  $('side').innerHTML=h+(S.log.length?'<hr>'+S.log.map(x=>`<p>${x}</p>`).join(''):'');
+}
+document.addEventListener('click',e=>{
+  if(musicOn&&!musicTimer)musicStart();
+  const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset;
+  if('shop'in d){openShop();return}
+  if('music'in d){toggleMusic();return}
+  if(!S)return;
+  if(d.a)A[d.a]();
+  else if(d.s!=null)speed=+d.s;
+  else if(d.t)tab=d.t;
+  else if(d.k)log(save(d.k)?'Kaydedildi.':'Hata.');
+  else if('m'in d)sound=!sound;
+  else if('menu'in d){save(0);S=null;return menu()}
+  else return;
+  render();
+});
+const say=t=>{
+  log(t);
+  const d=document.createElement('div');d.className='toast-msg';
+  d.innerHTML=`<span>${t}</span><button class="x-btn" type="button" onclick="this.parentElement.remove()">✕</button>`;
+  $('toasts').appendChild(d);setTimeout(()=>d.remove(),5000);
+};
+const log=t=>{if(!S)return;S.log.unshift(t);S.log.length=Math.min(S.log.length,6)};
+let n=0;setInterval(()=>{n+=speed;if(n>=4){n-=4;tick()}},250);
+menu();
+</script>
+</body>
+</html>
